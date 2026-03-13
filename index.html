@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+  <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate"/>
+  <title>Portsmouth AR</title>
+  <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.2/dist/mindar-image-aframe.prod.js"></script>
+  <style>
+    * { margin: 0; padding: 0; }
+    body { overflow: hidden; }
+    #ui { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 999; font-family: monospace; }
+    #status { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.6); border: 1px solid #aaccff33; color: #aaccff; font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; padding: 10px 24px; border-radius: 2px; white-space: nowrap; }
+    #corner-tl, #corner-tr, #corner-bl, #corner-br { position: absolute; width: 24px; height: 24px; border-color: #aaccff33; border-style: solid; }
+    #corner-tl { top: 16px; left: 16px; border-width: 1px 0 0 1px; }
+    #corner-tr { top: 16px; right: 16px; border-width: 1px 1px 0 0; }
+    #corner-bl { bottom: 16px; left: 16px; border-width: 0 0 1px 1px; }
+    #corner-br { bottom: 16px; right: 16px; border-width: 0 1px 1px 0; }
+  </style>
+</head>
+<body>
+<div id="ui">
+  <div id="corner-tl"></div><div id="corner-tr"></div>
+  <div id="corner-bl"></div><div id="corner-br"></div>
+  <div id="status">Loading...</div>
+</div>
+
+<a-scene
+  mindar-image="imageTargetSrc: ./targets.mind; autoStart: true; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.001; filterBeta: 0.001; missTolerance: 10; warmupTolerance: 5"
+  color-space="sRGB"
+  renderer="colorManagement: true; alpha: true"
+  vr-mode-ui="enabled: false"
+  device-orientation-permission-ui="enabled: false"
+>
+  <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+  <a-assets>
+    <img id="maryrose" src="mary_rose.webp" crossorigin="anonymous"/>
+  </a-assets>
+
+  <a-entity mindar-image-target="targetIndex: 0">
+
+    <a-plane
+      src="#maryrose"
+      width="1.1" height="0.72"
+      position="-0.28 0.18 0.001"
+      material="transparent: true; opacity: 0; side: double; alphaTest: 0.01; blending: additive"
+      ghost-fade>
+    </a-plane>
+
+    <a-plane
+      width="1.2" height="0.18"
+      position="-0.28 -0.16 0.002"
+      material="color: #aaccee; opacity: 0; transparent: true; side: double; depthWrite: false"
+      mist-pulse>
+    </a-plane>
+
+  </a-entity>
+</a-scene>
+
+<script>
+AFRAME.registerComponent('ghost-fade', {
+  init: function () {
+    const el = this.el;
+    const statusEl = document.getElementById('status');
+    this.visible = false;
+    this.el.sceneEl.addEventListener('loaded', () => {
+      statusEl.textContent = 'Point camera at the ferry';
+    });
+    const target = document.querySelector('[mindar-image-target]');
+    target.addEventListener('targetFound', () => {
+      this.visible = true;
+      statusEl.textContent = '✦ She never left these waters ✦';
+      let op = 0;
+      const fadeIn = setInterval(() => {
+        op += 0.012;
+        el.setAttribute('material', 'opacity', Math.min(op, 0.52));
+        if (op >= 0.52) clearInterval(fadeIn);
+      }, 30);
+    });
+    target.addEventListener('targetLost', () => {
+      this.visible = false;
+      statusEl.textContent = 'Point camera at the ferry';
+      el.setAttribute('material', 'opacity', 0);
+    });
+  },
+  tick: function(time) {
+    if (!this.visible) return;
+    const pulse = 0.52 + 0.06 * Math.sin(time * 0.0008);
+    this.el.setAttribute('material', 'opacity', pulse);
+  }
+});
+
+AFRAME.registerComponent('mist-pulse', {
+  init: function () {
+    this.visible = false;
+    const target = document.querySelector('[mindar-image-target]');
+    target.addEventListener('targetFound', () => {
+      this.visible = true;
+      const el = this.el;
+      let op = 0;
+      const fi = setInterval(() => {
+        op += 0.006;
+        el.setAttribute('material', 'opacity', Math.min(op, 0.18));
+        if (op >= 0.18) clearInterval(fi);
+      }, 40);
+    });
+    target.addEventListener('targetLost', () => {
+      this.visible = false;
+      this.el.setAttribute('material', 'opacity', 0);
+    });
+  },
+  tick: function(time) {
+    if (!this.visible) return;
+    const mist = 0.12 + 0.06 * Math.sin(time * 0.0006 + 1.2);
+    this.el.setAttribute('material', 'opacity', mist);
+  }
+});
+</script>
+</body>
+</html>
